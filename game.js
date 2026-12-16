@@ -46,6 +46,8 @@
         w: Phaser.Input.Keyboard.KeyCodes.W
       });
       this.jumpQueued = false;
+      this.jumpBufferMs = 0;
+      this.coyoteMs = 0;
       this.health = 100;
       this.updateHealth();
       this.add.text(24, 118, "FOREST TEST ARENA", { fontFamily: "Arial", fontSize: "13px", fontStyle: "bold", color: "#17324a", letterSpacing: 2 }).setScrollFactor(0).setDepth(5);
@@ -84,17 +86,26 @@
       this.physics.add.existing(p, true);
       this.platforms.add(p);
     }
-    update() {
+    update(time, delta) {
       if (!this.player || !this.player.body) return;
+      const body = this.player.body;
       const left = this.keys.left.isDown || this.keys.a.isDown || this.touch.left;
       const right = this.keys.right.isDown || this.keys.d.isDown || this.touch.right;
-      const jump = Phaser.Input.Keyboard.JustDown(this.keys.jump) ||
+      const keyboardJump = Phaser.Input.Keyboard.JustDown(this.keys.jump) ||
         Phaser.Input.Keyboard.JustDown(this.keys.up) ||
-        Phaser.Input.Keyboard.JustDown(this.keys.w) || this.jumpQueued || this.touch.jump;
+        Phaser.Input.Keyboard.JustDown(this.keys.w);
+      if (keyboardJump || this.jumpQueued) this.jumpBufferMs = 160;
       this.jumpQueued = false;
+      this.jumpBufferMs = Math.max(0, this.jumpBufferMs - delta);
+      if (body.blocked.down || body.touching.down) this.coyoteMs = 120;
+      else this.coyoteMs = Math.max(0, this.coyoteMs - delta);
       if (left && !right) { this.player.setVelocityX(-PLAYER_SPEED); this.player.setFlipX(true); }
       else if (right && !left) { this.player.setVelocityX(PLAYER_SPEED); this.player.setFlipX(false); }
-      if (jump && this.player.body.blocked.down) this.player.setVelocityY(-JUMP_SPEED);
+      if (this.jumpBufferMs > 0 && this.coyoteMs > 0) {
+        this.player.setVelocityY(-JUMP_SPEED);
+        this.jumpBufferMs = 0;
+        this.coyoteMs = 0;
+      }
     }
     updateHealth() {
       const value = document.getElementById("health-value");
@@ -117,8 +128,8 @@
 
   document.querySelectorAll("[data-control]").forEach(button => {
     const key = button.dataset.control;
-    const down = event => { event.preventDefault(); touch[key] = true; button.classList.add("active"); };
-    const up = event => { event.preventDefault(); touch[key] = false; button.classList.remove("active"); };
+    const down = event => { event.preventDefault(); if (key === "jump") game.scene.getScene("ArenaScene").jumpQueued = true; else touch[key] = true; button.classList.add("active"); };
+    const up = event => { event.preventDefault(); if (key !== "jump") touch[key] = false; button.classList.remove("active"); };
     button.addEventListener("pointerdown", down);
     ["pointerup", "pointercancel", "pointerleave"].forEach(name => button.addEventListener(name, up));
   });
