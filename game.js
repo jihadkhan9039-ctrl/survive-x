@@ -2,6 +2,7 @@
 const W=2600,H=720,SPEED=250,JUMP=700,touch={left:false,right:false};
 class ArenaScene extends Phaser.Scene{
 constructor(){super("ArenaScene")}
+preload(){this.load.image("apocalypse-bg","/Post-Apocalyptic%20Moonlit%20City%20Ruins.png")}
 create(){
 this.gameOver=false;this.health=100;this.ammo=36;this.kills=0;this.wave=1;this.elapsed=0;this.spawnClock=0;this.pickupClock=0;this.attackCooldown=0;this.fireCooldown=0;this.enemyHitCooldown=0;this.jumpQueued=false;this.attackQueued=false;this.fireQueued=false;this.jumpBuffer=0;this.coyote=0;this.jumpsUsed=0;
 this.createTextures();this.physics.world.setBounds(0,0,W,H);this.cameras.main.setBounds(0,0,W,H);this.cameras.main.setBackgroundColor("#101b27");this.drawWorld();
@@ -20,10 +21,13 @@ g.fillStyle(0x3c83a0);g.fillRoundedRect(0,0,28,25,5);g.fillStyle(0x8deaff);g.fil
 g.fillStyle(0x9b344c);g.fillRoundedRect(0,0,25,25,5);g.fillStyle(0xffffff);g.fillRect(10,4,5,17);g.fillRect(4,10,17,5);g.generateTexture("medkit",25,25);g.destroy();
 }
 drawWorld(){
-const bg=this.add.graphics().setDepth(-20).setScrollFactor(.18,1);bg.fillGradientStyle(0x101b2e,0x101b2e,0x293c48,0x293c48,1);bg.fillRect(0,0,W,H);bg.fillStyle(0xd9f3d5,.9);bg.fillCircle(2100,115,42);bg.fillStyle(0x101b2e,1);bg.fillCircle(2118,101,39);
-for(let i=0;i<30;i++){const x=i*95+20,h=80+(i*37%160);bg.fillStyle(i%2?0x203b3b:0x263b43,.85);bg.fillRect(x,660-h,42,h);bg.fillStyle(0x101b2e,.9);bg.fillRect(x+8,660-h+18,8,14);bg.fillRect(x+25,660-h+18,8,14);bg.fillStyle(0x72e6bb,.28);bg.fillRect(x+8,660-h+18,8,14)}
-const trees=this.add.graphics().setDepth(-10).setScrollFactor(.48,1);for(let i=0;i<26;i++){const x=i*112+35;trees.fillStyle(0x142b2b,1);trees.fillRect(x-7,510,14,150);trees.fillStyle(i%2?0x1d493e:0x245446,1);trees.fillTriangle(x-55,535,x,390-(i%3)*18,x+55,535);trees.fillTriangle(x-45,485,x,350-(i%3)*18,x+45,485)}
-const fog=this.add.graphics().setDepth(-8).setScrollFactor(.72,1);fog.fillStyle(0x54b99b,.07);fog.fillEllipse(500,625,700,150);fog.fillEllipse(1700,610,900,170);this.add.text(35,190,"SECTOR 09  //  OUTBREAK ZONE",{fontFamily:"Arial",fontSize:"13px",fontStyle:"bold",color:"#75e7c1",letterSpacing:3}).setDepth(-4);
+const bg1=this.add.image(960,-127,"apocalypse-bg").setDisplaySize(1920,1080).setOrigin(.5,0).setDepth(-20).setScrollFactor(.22,1);
+const bg2=this.add.image(2880,-127,"apocalypse-bg").setDisplaySize(1920,1080).setOrigin(.5,0).setDepth(-20).setScrollFactor(.22,1);
+const haze=this.add.graphics().setDepth(-19).setScrollFactor(.38,1);
+haze.fillStyle(0x071322,.16);haze.fillRect(0,0,W,660);
+const foreground=this.add.graphics().setDepth(-5).setScrollFactor(.78,1);
+for(let i=0;i<34;i++){const x=i*86+20;foreground.fillStyle(i%2?0x102c24:0x18352b,.9);foreground.fillTriangle(x-38,655,x,585-(i%3)*12,x+38,655);foreground.fillRect(x-5,645,10,30)}
+this.add.text(35,190,"SECTOR 09  //  OUTBREAK ZONE",{fontFamily:"Arial",fontSize:"13px",fontStyle:"bold",color:"#75e7c1",letterSpacing:3}).setDepth(-4);
 }
 addPlatform(x,y,w,h){const p=this.add.rectangle(x+w/2,y+h/2,w,h,0x394d49).setStrokeStyle(2,0x75b69a);this.physics.add.existing(p,true);this.platforms.add(p);this.add.rectangle(x+w/2,y+3,w,5,0x8bd6a7).setDepth(1)}
 spawnEnemy(x){if(this.gameOver)return;const e=this.enemies.create(x,570,"zombie").setDepth(4);e.setCollideWorldBounds(true).setMaxVelocity(105,700);e.body.setSize(30,45).setOffset(8,7);e.hp=2+Math.floor(this.wave/3);return e}
