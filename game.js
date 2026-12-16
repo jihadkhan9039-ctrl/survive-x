@@ -7,6 +7,7 @@
   class ArenaScene extends Phaser.Scene {
     constructor() { super("ArenaScene"); }
     create() {
+      this.touch = touch;
       this.createTextures();
       this.physics.world.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
       this.cameras.main.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
