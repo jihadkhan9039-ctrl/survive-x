@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#101827">
+  <title>SURVIVE X — v0.1</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+</head>
+<body>
+  <main id="game-shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">X</span><span>SURVIVE <b>X</b></span></div>
+      <div class="version">PROTOTYPE v0.1</div>
+    </header>
+    <section id="game-container" aria-label="SURVIVE X game"></section>
+    <div class="hud">
+      <div class="health-card">
+        <div class="health-heading"><span>HEALTH</span><strong id="health-value">100</strong></div>
+        <div class="health-track"><div id="health-fill"></div></div>
+      </div>
+      <button id="pause-button" class="pause-button" type="button" aria-label="Pause game">Ⅱ</button>
+    </div>
+    <div id="pause-overlay" class="overlay hidden">
+      <div class="dialog">
+        <div class="dialog-kicker">SURVIVE X</div>
+        <h1>PAUSED</h1>
+        <p>Take a breath. The arena will wait.</p>
+        <button id="resume-button" class="primary-button" type="button">RESUME</button>
+        <button id="restart-button" class="secondary-button" type="button">RESTART</button>
+      </div>
+    </div>
+    <div class="mobile-controls" aria-label="Touch controls">
+      <div class="movement-controls">
+        <button class="control-button" data-control="left" aria-label="Move left">◀</button>
+        <button class="control-button" data-control="right" aria-label="Move right">▶</button>
+      </div>
+      <button class="control-button jump-button" data-control="jump" aria-label="Jump">JUMP</button>
+    </div>
+    <footer class="help-line">MOVE: A / D or ← / → <span>•</span> JUMP: W / SPACE / ↑</footer>
+  </main>
+  <script src="./game.js"></script>
+</body>
+</html>
