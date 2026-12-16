@@ -2,7 +2,8 @@
   const WORLD_WIDTH = 2200;
   const WORLD_HEIGHT = 720;
   const PLAYER_SPEED = 245;
-  const JUMP_SPEED = 540;
+  const JUMP_SPEED = 700;
+  const MAX_JUMPS = 2;
 
   class ArenaScene extends Phaser.Scene {
     constructor() { super("ArenaScene"); }
@@ -19,11 +20,15 @@
 
       this.platforms = this.physics.add.staticGroup();
       this.addPlatform(0, 660, WORLD_WIDTH, 60);
-      this.addPlatform(360, 520, 220, 24);
-      this.addPlatform(760, 435, 230, 24);
-      this.addPlatform(1120, 535, 250, 24);
-      this.addPlatform(1510, 450, 230, 24);
-      this.addPlatform(1850, 545, 210, 24);
+      // Lower, reachable stepping platforms with a few higher challenge ledges.
+      this.addPlatform(310, 550, 250, 24);
+      this.addPlatform(690, 465, 240, 24);
+      this.addPlatform(1040, 555, 270, 24);
+      this.addPlatform(1430, 455, 250, 24);
+      this.addPlatform(1810, 545, 260, 24);
+      this.addPlatform(520, 365, 150, 20);
+      this.addPlatform(1250, 345, 160, 20);
+      this.addPlatform(1690, 330, 150, 20);
 
       this.player = this.physics.add.sprite(150, 570, "hero");
       this.player.setCollideWorldBounds(true);
@@ -48,10 +53,11 @@
       this.jumpQueued = false;
       this.jumpBufferMs = 0;
       this.coyoteMs = 0;
+      this.jumpsUsed = 0;
       this.health = 100;
       this.updateHealth();
-      this.add.text(24, 118, "FOREST TEST ARENA", { fontFamily: "Arial", fontSize: "13px", fontStyle: "bold", color: "#17324a", letterSpacing: 2 }).setScrollFactor(0).setDepth(5);
-      this.add.text(24, 139, "Explore the training ground", { fontFamily: "Arial", fontSize: "11px", color: "#31536a" }).setScrollFactor(0).setDepth(5);
+      this.add.text(24, 118, "WILDERNESS SURVIVAL", { fontFamily: "Arial", fontSize: "13px", fontStyle: "bold", color: "#17324a", letterSpacing: 2 }).setScrollFactor(0).setDepth(5);
+      this.add.text(24, 139, "Reach higher ledges • Explore the wild", { fontFamily: "Arial", fontSize: "11px", color: "#31536a" }).setScrollFactor(0).setDepth(5);
     }
     createTextures() {
       const g = this.make.graphics({ x: 0, y: 0, add: false });
@@ -97,12 +103,19 @@
       if (keyboardJump || this.jumpQueued) this.jumpBufferMs = 160;
       this.jumpQueued = false;
       this.jumpBufferMs = Math.max(0, this.jumpBufferMs - delta);
-      if (body.blocked.down || body.touching.down) this.coyoteMs = 120;
-      else this.coyoteMs = Math.max(0, this.coyoteMs - delta);
+      const grounded = body.onFloor() || body.blocked.down || body.touching.down;
+      if (grounded) {
+        this.coyoteMs = 140;
+        this.jumpsUsed = 0;
+      } else {
+        this.coyoteMs = Math.max(0, this.coyoteMs - delta);
+      }
       if (left && !right) { this.player.setVelocityX(-PLAYER_SPEED); this.player.setFlipX(true); }
       else if (right && !left) { this.player.setVelocityX(PLAYER_SPEED); this.player.setFlipX(false); }
-      if (this.jumpBufferMs > 0 && this.coyoteMs > 0) {
+      // First jump works from any platform edge; the second jump is available in mid-air.
+      if (this.jumpBufferMs > 0 && (grounded || this.coyoteMs > 0 || this.jumpsUsed < MAX_JUMPS)) {
         this.player.setVelocityY(-JUMP_SPEED);
+        this.jumpsUsed = grounded || this.coyoteMs > 0 ? 1 : this.jumpsUsed + 1;
         this.jumpBufferMs = 0;
         this.coyoteMs = 0;
       }
