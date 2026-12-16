@@ -9,3 +9,38 @@
 }
 @media(orientation:landscape),(min-width:901px){#rotate-notice{display:none}}
 @media(max-height:430px) and (orientation:landscape){.topbar{display:none}#game-shell{height:100dvh}.hud{top:7px}.overlay{inset:0 0 18px}.help-line{flex-basis:18px}.mobile-controls{bottom:21px}}
+
+/* Landscape HUD and touch layout */
+@media (orientation:landscape) and (max-height:600px){
+  #game-shell{width:100vw;height:100dvh;min-height:0}
+  .topbar{display:none}
+  #game-container{width:100%;height:100%;min-height:0;flex:1}
+  #game-container canvas{width:100%!important;height:100%!important;object-fit:fill}
+  .help-line{display:none}
+  .hud{top:max(8px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));align-items:flex-start;gap:6px}
+  .stats{display:flex;flex-wrap:nowrap;align-items:center;gap:5px}
+  .health-card{width:clamp(96px,16vw,142px);padding:6px 8px;border-radius:8px}
+  .health-heading{font-size:8px;margin-bottom:4px}
+  .health-heading strong{font-size:11px}
+  .health-track{height:5px}
+  .stat-chip{padding:7px 8px;font-size:8px;border-radius:8px;white-space:nowrap}
+  .stat-chip b{font-size:10px;margin-left:3px}
+  .pause-button{width:34px;height:34px;flex:0 0 34px}
+  .mobile-controls{left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right));align-items:flex-end}
+  .movement-controls,.action-controls{gap:clamp(5px,1.2vw,10px)}
+  .control-button{width:clamp(42px,6.4vw,58px);height:clamp(42px,12vh,54px);border-radius:13px;font-size:14px}
+  .jump-button{width:clamp(48px,7vw,64px);height:clamp(44px,12.5vh,56px);font-size:9px}
+  .overlay{inset:0;padding:12px}
+}
+@media (orientation:landscape) and (max-height:380px){
+  .health-card{width:96px;padding:5px 7px}
+  .stat-chip{padding:5px 6px;font-size:7px}
+  .stat-chip b{font-size:9px}
+  .pause-button{width:30px;height:30px;flex-basis:30px}
+  .mobile-controls{bottom:max(6px,env(safe-area-inset-bottom))}
+  .control-button{width:40px;height:40px;border-radius:11px;font-size:12px}
+  .jump-button{width:46px;height:42px;font-size:8px}
+}
+@media (orientation:portrait) and (max-width:900px){
+  .hud,.mobile-controls{visibility:hidden}
+}
