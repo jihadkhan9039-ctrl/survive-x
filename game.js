@@ -50,7 +50,6 @@
       this.updateHealth();
       this.add.text(24, 118, "FOREST TEST ARENA", { fontFamily: "Arial", fontSize: "13px", fontStyle: "bold", color: "#17324a", letterSpacing: 2 }).setScrollFactor(0).setDepth(5);
       this.add.text(24, 139, "Explore the training ground", { fontFamily: "Arial", fontSize: "11px", color: "#31536a" }).setScrollFactor(0).setDepth(5);
-      this.events.on("resume", () => { this.scene.resume(); });
     }
     createTextures() {
       const g = this.make.graphics({ x: 0, y: 0, add: false });
@@ -115,7 +114,6 @@
     render: { antialias: true, pixelArt: false },
     scene: [ArenaScene]
   });
-  game.scene.start("ArenaScene");
 
   document.querySelectorAll("[data-control]").forEach(button => {
     const key = button.dataset.control;
