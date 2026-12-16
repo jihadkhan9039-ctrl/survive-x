@@ -1,161 +1,53 @@
 (() => {
-  const WORLD_WIDTH = 2200;
-  const WORLD_HEIGHT = 720;
-  const PLAYER_SPEED = 245;
-  const JUMP_SPEED = 700;
-  const MAX_JUMPS = 2;
-
-  class ArenaScene extends Phaser.Scene {
-    constructor() { super("ArenaScene"); }
-    create() {
-      this.touch = touch;
-      this.createTextures();
-      this.physics.world.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
-      this.cameras.main.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
-      this.cameras.main.setBackgroundColor("#8bd5ed");
-
-      this.add.rectangle(WORLD_WIDTH / 2, 360, WORLD_WIDTH, 720, 0x8bd5ed).setDepth(-10);
-      this.add.circle(1800, 105, 48, 0xffe28a).setDepth(-9);
-      this.createScenery();
-
-      this.platforms = this.physics.add.staticGroup();
-      this.addPlatform(0, 660, WORLD_WIDTH, 60);
-      // Lower, reachable stepping platforms with a few higher challenge ledges.
-      this.addPlatform(310, 550, 250, 24);
-      this.addPlatform(690, 465, 240, 24);
-      this.addPlatform(1040, 555, 270, 24);
-      this.addPlatform(1430, 455, 250, 24);
-      this.addPlatform(1810, 545, 260, 24);
-      this.addPlatform(520, 365, 150, 20);
-      this.addPlatform(1250, 345, 160, 20);
-      this.addPlatform(1690, 330, 150, 20);
-
-      this.player = this.physics.add.sprite(150, 570, "hero");
-      this.player.setCollideWorldBounds(true);
-      this.player.setBounce(0.02);
-      this.player.setDragX(900);
-      this.player.setMaxVelocity(PLAYER_SPEED, 850);
-      this.physics.add.collider(this.player, this.platforms);
-      this.player.body.setSize(28, 48).setOffset(10, 8);
-
-      this.cameras.main.startFollow(this.player, true, 0.08, 0.08);
-      this.cameras.main.setDeadzone(150, 70);
-
-      this.keys = this.input.keyboard.addKeys({
-        left: Phaser.Input.Keyboard.KeyCodes.LEFT,
-        right: Phaser.Input.Keyboard.KeyCodes.RIGHT,
-        a: Phaser.Input.Keyboard.KeyCodes.A,
-        d: Phaser.Input.Keyboard.KeyCodes.D,
-        jump: Phaser.Input.Keyboard.KeyCodes.SPACE,
-        up: Phaser.Input.Keyboard.KeyCodes.UP,
-        w: Phaser.Input.Keyboard.KeyCodes.W
-      });
-      this.jumpQueued = false;
-      this.jumpBufferMs = 0;
-      this.coyoteMs = 0;
-      this.jumpsUsed = 0;
-      this.health = 100;
-      this.updateHealth();
-      this.add.text(24, 118, "WILDERNESS SURVIVAL", { fontFamily: "Arial", fontSize: "13px", fontStyle: "bold", color: "#17324a", letterSpacing: 2 }).setScrollFactor(0).setDepth(5);
-      this.add.text(24, 139, "Reach higher ledges • Explore the wild", { fontFamily: "Arial", fontSize: "11px", color: "#31536a" }).setScrollFactor(0).setDepth(5);
-    }
-    createTextures() {
-      const g = this.make.graphics({ x: 0, y: 0, add: false });
-      g.fillStyle(0x27364b); g.fillRoundedRect(0, 0, 48, 58, 12);
-      g.fillStyle(0xffd2a6); g.fillCircle(24, 15, 13);
-      g.fillStyle(0x24243a); g.fillRoundedRect(10, 2, 29, 10, 5);
-      g.fillStyle(0xffffff); g.fillCircle(19, 16, 2.5); g.fillCircle(29, 16, 2.5);
-      g.fillStyle(0x172033); g.fillRect(20, 37, 4, 10);
-      g.fillStyle(0xffcc4d); g.fillRoundedRect(13, 28, 22, 7, 3);
-      g.generateTexture("hero", 48, 58); g.clear();
-
-      g.fillStyle(0x476b49); g.fillRoundedRect(0, 0, 100, 30, 8);
-      g.fillStyle(0x7fa66b); g.fillRoundedRect(0, 0, 100, 8, 5);
-      g.generateTexture("platform", 100, 30); g.destroy();
-    }
-    createScenery() {
-      const bg = this.add.graphics().setDepth(-5);
-      for (let i = 0; i < 18; i++) {
-        const x = i * 145 + 30;
-        bg.fillStyle(i % 2 ? 0x6eaa87 : 0x579477, 0.55);
-        bg.fillCircle(x, 570, 75 + (i % 3) * 12);
-        bg.fillStyle(0x477b66, 0.8);
-        bg.fillRect(x - 9, 570, 18, 90);
-      }
-      const far = this.add.graphics().setDepth(-6);
-      far.fillStyle(0x72b6a0, 0.45);
-      far.fillEllipse(600, 610, 900, 210);
-      far.fillEllipse(1550, 620, 1100, 240);
-    }
-    addPlatform(x, y, width, height) {
-      const p = this.add.tileSprite(x + width / 2, y + height / 2, width, height, "platform");
-      this.physics.add.existing(p, true);
-      this.platforms.add(p);
-    }
-    update(time, delta) {
-      if (!this.player || !this.player.body) return;
-      const body = this.player.body;
-      const left = this.keys.left.isDown || this.keys.a.isDown || this.touch.left;
-      const right = this.keys.right.isDown || this.keys.d.isDown || this.touch.right;
-      const keyboardJump = Phaser.Input.Keyboard.JustDown(this.keys.jump) ||
-        Phaser.Input.Keyboard.JustDown(this.keys.up) ||
-        Phaser.Input.Keyboard.JustDown(this.keys.w);
-      if (keyboardJump || this.jumpQueued) this.jumpBufferMs = 160;
-      this.jumpQueued = false;
-      this.jumpBufferMs = Math.max(0, this.jumpBufferMs - delta);
-      const grounded = body.onFloor() || body.blocked.down || body.touching.down;
-      if (grounded) {
-        this.coyoteMs = 140;
-        this.jumpsUsed = 0;
-      } else {
-        this.coyoteMs = Math.max(0, this.coyoteMs - delta);
-      }
-      if (left && !right) { this.player.setVelocityX(-PLAYER_SPEED); this.player.setFlipX(true); }
-      else if (right && !left) { this.player.setVelocityX(PLAYER_SPEED); this.player.setFlipX(false); }
-      // First jump works from any platform edge; the second jump is available in mid-air.
-      if (this.jumpBufferMs > 0 && (grounded || this.coyoteMs > 0 || this.jumpsUsed < MAX_JUMPS)) {
-        this.player.setVelocityY(-JUMP_SPEED);
-        this.jumpsUsed = grounded || this.coyoteMs > 0 ? 1 : this.jumpsUsed + 1;
-        this.jumpBufferMs = 0;
-        this.coyoteMs = 0;
-      }
-    }
-    updateHealth() {
-      const value = document.getElementById("health-value");
-      const fill = document.getElementById("health-fill");
-      if (value) value.textContent = String(this.health);
-      if (fill) fill.style.width = this.health + "%";
-    }
-  }
-
-  const touch = { left: false, right: false, jump: false };
-  const game = new Phaser.Game({
-    type: Phaser.AUTO,
-    parent: "game-container",
-    backgroundColor: "#8bd5ed",
-    scale: { mode: Phaser.Scale.RESIZE, autoCenter: Phaser.Scale.CENTER_BOTH, width: 960, height: 620 },
-    physics: { default: "arcade", arcade: { gravity: { y: 1250 }, debug: false } },
-    render: { antialias: true, pixelArt: false },
-    scene: [ArenaScene]
-  });
-
-  document.querySelectorAll("[data-control]").forEach(button => {
-    const key = button.dataset.control;
-    const down = event => { event.preventDefault(); if (key === "jump") game.scene.getScene("ArenaScene").jumpQueued = true; else touch[key] = true; button.classList.add("active"); };
-    const up = event => { event.preventDefault(); if (key !== "jump") touch[key] = false; button.classList.remove("active"); };
-    button.addEventListener("pointerdown", down);
-    ["pointerup", "pointercancel", "pointerleave"].forEach(name => button.addEventListener(name, up));
-  });
-
-  const overlay = document.getElementById("pause-overlay");
-  document.getElementById("pause-button").addEventListener("click", () => {
-    overlay.classList.remove("hidden"); game.scene.pause("ArenaScene");
-  });
-  document.getElementById("resume-button").addEventListener("click", () => {
-    overlay.classList.add("hidden"); game.scene.resume("ArenaScene");
-  });
-  document.getElementById("restart-button").addEventListener("click", () => {
-    overlay.classList.add("hidden"); game.scene.stop("ArenaScene"); game.scene.start("ArenaScene");
-  });
-  window.addEventListener("contextmenu", event => event.preventDefault());
+const W=2600,H=720,SPEED=250,JUMP=700,touch={left:false,right:false};
+class ArenaScene extends Phaser.Scene{
+constructor(){super("ArenaScene")}
+create(){
+this.gameOver=false;this.health=100;this.ammo=36;this.kills=0;this.wave=1;this.elapsed=0;this.spawnClock=0;this.pickupClock=0;this.attackCooldown=0;this.fireCooldown=0;this.enemyHitCooldown=0;this.jumpQueued=false;this.attackQueued=false;this.fireQueued=false;this.jumpBuffer=0;this.coyote=0;this.jumpsUsed=0;
+this.createTextures();this.physics.world.setBounds(0,0,W,H);this.cameras.main.setBounds(0,0,W,H);this.cameras.main.setBackgroundColor("#101b27");this.drawWorld();
+this.platforms=this.physics.add.staticGroup();this.addPlatform(0,660,W,60);[[300,550,240],[690,470,220],[1050,555,250],[1450,455,250],[1840,545,250],[2220,460,220],[520,365,150],[1260,345,160],[1740,330,150]].forEach(p=>this.addPlatform(p[0],p[1],p[2],22));
+this.player=this.physics.add.sprite(150,570,"hero").setDepth(5);this.player.setCollideWorldBounds(true).setDragX(1000).setMaxVelocity(SPEED,900);this.player.body.setSize(28,48).setOffset(10,8);this.physics.add.collider(this.player,this.platforms);this.cameras.main.startFollow(this.player,true,.09,.09);this.cameras.main.setDeadzone(170,75);
+this.enemies=this.physics.add.group();this.bullets=this.physics.add.group({defaultKey:"bullet",maxSize:30});this.pickups=this.physics.add.group();this.physics.add.collider(this.enemies,this.platforms);this.physics.add.overlap(this.player,this.enemies,this.enemyContact,null,this);this.physics.add.overlap(this.bullets,this.enemies,this.bulletHit,null,this);this.physics.add.overlap(this.player,this.pickups,this.collectPickup,null,this);
+this.keys=this.input.keyboard.addKeys({left:Phaser.Input.Keyboard.KeyCodes.LEFT,right:Phaser.Input.Keyboard.KeyCodes.RIGHT,a:Phaser.Input.Keyboard.KeyCodes.A,d:Phaser.Input.Keyboard.KeyCodes.D,space:Phaser.Input.Keyboard.KeyCodes.SPACE,up:Phaser.Input.Keyboard.KeyCodes.UP,w:Phaser.Input.Keyboard.KeyCodes.W,j:Phaser.Input.Keyboard.KeyCodes.J,k:Phaser.Input.Keyboard.KeyCodes.K});
+this.spawnEnemy(650);this.spawnEnemy(1050);this.updateHUD();
+}
+createTextures(){
+const g=this.make.graphics({x:0,y:0,add:false});
+g.fillStyle(0x27364b);g.fillRoundedRect(0,0,48,58,12);g.fillStyle(0xffd2a6);g.fillCircle(24,15,13);g.fillStyle(0x101827);g.fillRoundedRect(10,2,29,10,5);g.fillStyle(0x75f3dc);g.fillCircle(19,16,2.5);g.fillCircle(29,16,2.5);g.fillStyle(0x172033);g.fillRect(20,37,4,10);g.fillStyle(0xffcc4d);g.fillRoundedRect(13,28,22,7,3);g.generateTexture("hero",48,58);g.clear();
+g.fillStyle(0x35483d);g.fillRoundedRect(0,0,46,54,12);g.fillStyle(0x8fae78);g.fillCircle(23,17,14);g.fillStyle(0xe8ff8a);g.fillCircle(17,16,3);g.fillCircle(29,16,3);g.fillStyle(0x17221e);g.fillRect(14,30,18,5);g.fillStyle(0x1b2a24);g.fillRect(7,43,12,10);g.fillRect(27,43,12,10);g.generateTexture("zombie",46,54);g.clear();
+g.fillStyle(0xffe16b);g.fillRoundedRect(0,0,14,5,2);g.generateTexture("bullet",14,5);g.clear();
+g.fillStyle(0x3c83a0);g.fillRoundedRect(0,0,28,25,5);g.fillStyle(0x8deaff);g.fillRect(5,5,18,4);g.generateTexture("ammo",28,25);g.clear();
+g.fillStyle(0x9b344c);g.fillRoundedRect(0,0,25,25,5);g.fillStyle(0xffffff);g.fillRect(10,4,5,17);g.fillRect(4,10,17,5);g.generateTexture("medkit",25,25);g.destroy();
+}
+drawWorld(){
+const bg=this.add.graphics().setDepth(-20);bg.fillGradientStyle(0x101b2e,0x101b2e,0x293c48,0x293c48,1);bg.fillRect(0,0,W,H);bg.fillStyle(0xd9f3d5,.9);bg.fillCircle(2100,115,42);bg.fillStyle(0x101b2e,1);bg.fillCircle(2118,101,39);
+for(let i=0;i<30;i++){const x=i*95+20,h=80+(i*37%160);bg.fillStyle(i%2?0x203b3b:0x263b43,.85);bg.fillRect(x,660-h,42,h);bg.fillStyle(0x101b2e,.9);bg.fillRect(x+8,660-h+18,8,14);bg.fillRect(x+25,660-h+18,8,14);bg.fillStyle(0x72e6bb,.28);bg.fillRect(x+8,660-h+18,8,14)}
+const trees=this.add.graphics().setDepth(-10);for(let i=0;i<26;i++){const x=i*112+35;trees.fillStyle(0x142b2b,1);trees.fillRect(x-7,510,14,150);trees.fillStyle(i%2?0x1d493e:0x245446,1);trees.fillTriangle(x-55,535,x,390-(i%3)*18,x+55,535);trees.fillTriangle(x-45,485,x,350-(i%3)*18,x+45,485)}
+const fog=this.add.graphics().setDepth(-8);fog.fillStyle(0x54b99b,.07);fog.fillEllipse(500,625,700,150);fog.fillEllipse(1700,610,900,170);this.add.text(35,190,"SECTOR 09  //  OUTBREAK ZONE",{fontFamily:"Arial",fontSize:"13px",fontStyle:"bold",color:"#75e7c1",letterSpacing:3}).setDepth(-4);
+}
+addPlatform(x,y,w,h){const p=this.add.rectangle(x+w/2,y+h/2,w,h,0x394d49).setStrokeStyle(2,0x75b69a);this.physics.add.existing(p,true);this.platforms.add(p);this.add.rectangle(x+w/2,y+3,w,5,0x8bd6a7).setDepth(1)}
+spawnEnemy(x){if(this.gameOver)return;const e=this.enemies.create(x,570,"zombie").setDepth(4);e.setCollideWorldBounds(true).setMaxVelocity(105,700);e.body.setSize(30,45).setOffset(8,7);e.hp=2+Math.floor(this.wave/3);return e}
+spawnPickup(){const x=Phaser.Math.Between(160,W-160),type=Math.random()<.55?"ammo":"medkit";const item=this.pickups.create(x,590,type).setDepth(3);item.setVelocityY(-120);item.setBounce(.25);item.setCollideWorldBounds(true);this.physics.add.collider(item,this.platforms)}
+enemyContact(player,enemy){if(!enemy.active||this.enemyHitCooldown>0)return;this.health=Math.max(0,this.health-8);this.enemyHitCooldown=650;player.setVelocityX(player.x<enemy.x?-260:260);player.setTint(0xff7777);this.time.delayedCall(180,()=>{if(player.active)player.clearTint()});this.updateHUD();if(this.health<=0)this.endGame(false)}
+bulletHit(b,e){if(!b.active||!e.active)return;b.destroy();e.hp--;e.setTint(0xffffff);this.time.delayedCall(90,()=>{if(e.active)e.clearTint()});if(e.hp<=0){this.kills++;e.destroy();if(this.kills%8===0)this.wave++;this.updateHUD()}}
+collectPickup(p,item){if(!item.active)return;if(item.texture.key==="ammo")this.ammo=Math.min(120,this.ammo+18);else this.health=Math.min(100,this.health+30);item.destroy();this.updateHUD()}
+doAttack(){if(this.attackCooldown>0||this.gameOver)return;this.attackCooldown=380;const dir=this.player.flipX?-1:1;this.enemies.getChildren().forEach(e=>{if(e.active&&Math.abs(e.x-this.player.x)<78&&Math.abs(e.y-this.player.y)<58&&Math.sign(e.x-this.player.x)===dir){e.hp-=2;e.setVelocityX(dir*210);if(e.hp<=0){e.destroy();this.kills++;this.updateHUD()}}});this.player.setTint(0xffd66b);this.time.delayedCall(100,()=>{if(this.player.active)this.player.clearTint()})}
+doFire(){if(this.fireCooldown>0||this.gameOver||this.ammo<=0)return;this.fireCooldown=230;this.ammo--;const b=this.bullets.get(this.player.x+(this.player.flipX?-25:25),this.player.y-4,"bullet");if(b){b.setActive(true).setVisible(true);b.body.enable=true;b.setVelocityX(this.player.flipX?-620:620);b.setVelocityY(0);b.setAllowGravity(false);b.setDepth(6)}this.updateHUD()}
+endGame(won){if(this.gameOver)return;this.gameOver=true;this.physics.pause();this.add.rectangle(0,0,this.scale.width,this.scale.height,0x07101b,.86).setOrigin(0).setScrollFactor(0).setDepth(30);this.add.text(this.scale.width/2,this.scale.height/2-55,won?"SECTOR CLEARED":"YOU WERE OVERRUN",{fontFamily:"Arial",fontSize:"26px",fontStyle:"bold",color:won?"#8dffc8":"#ff7b86",align:"center"}).setScrollFactor(0).setOrigin(.5).setDepth(31);this.add.text(this.scale.width/2,this.scale.height/2,"KILLS  "+this.kills+"     WAVE  "+this.wave,{fontFamily:"Arial",fontSize:"16px",color:"#ffffff"}).setScrollFactor(0).setOrigin(.5).setDepth(31);document.getElementById("restart-button").textContent="PLAY AGAIN";document.getElementById("pause-overlay").classList.remove("hidden");document.querySelector("#pause-overlay h1").textContent=won?"SECTOR CLEARED":"GAME OVER"}
+updateHUD(){const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v};set("health-value",this.health);set("ammo-value",this.ammo);set("kill-value",this.kills);set("wave-value",this.wave);const f=document.getElementById("health-fill");if(f)f.style.width=this.health+"%"}
+update(time,delta){
+if(this.gameOver)return;this.elapsed+=delta;this.spawnClock+=delta;this.pickupClock+=delta;this.attackCooldown=Math.max(0,this.attackCooldown-delta);this.fireCooldown=Math.max(0,this.fireCooldown-delta);this.enemyHitCooldown=Math.max(0,this.enemyHitCooldown-delta);
+const body=this.player.body,grounded=body.onFloor()||body.blocked.down||body.touching.down,left=this.keys.left.isDown||this.keys.a.isDown||touch.left,right=this.keys.right.isDown||this.keys.d.isDown||touch.right,jump=Phaser.Input.Keyboard.JustDown(this.keys.space)||Phaser.Input.Keyboard.JustDown(this.keys.up)||Phaser.Input.Keyboard.JustDown(this.keys.w);
+if(jump||this.jumpQueued)this.jumpBuffer=150;this.jumpQueued=false;this.jumpBuffer=Math.max(0,this.jumpBuffer-delta);if(grounded){this.coyote=140;this.jumpsUsed=0}else this.coyote=Math.max(0,this.coyote-delta);
+if(left&&!right){this.player.setVelocityX(-SPEED);this.player.setFlipX(true)}else if(right&&!left){this.player.setVelocityX(SPEED);this.player.setFlipX(false)}
+if(this.jumpBuffer>0&&(grounded||this.coyote>0||this.jumpsUsed<2)){this.player.setVelocityY(-JUMP);this.jumpsUsed=grounded||this.coyote>0?1:this.jumpsUsed+1;this.jumpBuffer=0;this.coyote=0}
+if(this.attackQueued||Phaser.Input.Keyboard.JustDown(this.keys.j))this.doAttack();this.attackQueued=false;if(this.fireQueued||Phaser.Input.Keyboard.JustDown(this.keys.k))this.doFire();this.fireQueued=false;
+this.enemies.getChildren().forEach(e=>{if(!e.active)return;const dx=this.player.x-e.x;e.setVelocityX(Math.abs(dx)>35?Math.sign(dx)*Math.min(90+this.wave*4,130):0);e.setFlipX(dx<0)});
+if(this.spawnClock>Math.max(1250,3800-this.wave*180)){this.spawnClock=0;const side=this.player.x<W-500?this.player.x+Phaser.Math.Between(330,520):this.player.x-Phaser.Math.Between(330,520);this.spawnEnemy(Phaser.Math.Clamp(side,80,W-80))}
+if(this.pickupClock>9000){this.pickupClock=0;this.spawnPickup()}if(this.elapsed>60000)this.endGame(true)
+}
+}
+const game=new Phaser.Game({type:Phaser.AUTO,parent:"game-container",backgroundColor:"#101b27",scale:{mode:Phaser.Scale.RESIZE,autoCenter:Phaser.Scale.CENTER_BOTH,width:960,height:620},physics:{default:"arcade",arcade:{gravity:{y:1250},debug:false}},render:{antialias:true,pixelArt:false},scene:[ArenaScene]});
+document.querySelectorAll("[data-control]").forEach(btn=>{const key=btn.dataset.control,down=e=>{e.preventDefault();const s=game.scene.getScene("ArenaScene");if(key==="jump")s.jumpQueued=true;else if(key==="attack")s.attackQueued=true;else if(key==="fire")s.fireQueued=true;else touch[key]=true;btn.classList.add("active")},up=e=>{e.preventDefault();if(key==="left"||key==="right")touch[key]=false;btn.classList.remove("active")};btn.addEventListener("pointerdown",down);["pointerup","pointercancel","pointerleave"].forEach(n=>btn.addEventListener(n,up))});
+const overlay=document.getElementById("pause-overlay");document.getElementById("pause-button").addEventListener("click",()=>{overlay.classList.remove("hidden");game.scene.pause("ArenaScene")});document.getElementById("resume-button").addEventListener("click",()=>{overlay.classList.add("hidden");game.scene.resume("ArenaScene")});document.getElementById("restart-button").addEventListener("click",()=>{overlay.classList.add("hidden");game.scene.stop("ArenaScene");game.scene.start("ArenaScene")});window.addEventListener("contextmenu",e=>e.preventDefault());
 })();
